@@ -103,7 +103,152 @@ Added more support for DIF 10 Øystein Godøy, METNO/FOU, 2023-04-24
                 </xsl:element>
             </xsl:if>
             <xsl:apply-templates select="dif:Project"/>
-            <xsl:apply-templates select="dif:Spatial_Coverage"/>
+            <!--xsl:apply-templates select="dif:Spatial_Coverage"/-->
+            <xsl:element name="mmd:geographic_extent">
+                <xsl:choose>
+                    <!-- DIF 10 <Spatial_Coverage><Geometry><Bounding_Rectangle><Southernmost_Latitude>-->
+                    <xsl:when test="dif:Spatial_Coverage/dif:Geometry/dif:Bounding_Rectangle">
+                        <xsl:variable name="northernmost">
+                            <xsl:for-each select="dif:Spatial_Coverage/dif:Geometry/dif:Bounding_Rectangle/dif:Northernmost_Latitude[normalize-space()]">
+                                <xsl:sort select="." data-type="number" order="descending" />
+                                <xsl:if test="position() = 1">
+                                    <xsl:value-of select="." />
+                                </xsl:if>
+                            </xsl:for-each>
+                        </xsl:variable>
+                        <xsl:variable name="southernmost">
+                            <xsl:for-each select="dif:Spatial_Coverage/dif:Geometry/dif:Bounding_Rectangle/dif:Southernmost_Latitude[normalize-space()]">
+                                <xsl:sort select="." data-type="number" order="ascending" />
+                                <xsl:if test="position() = 1">
+                                    <xsl:value-of select="." />
+                                </xsl:if>
+                            </xsl:for-each>
+                        </xsl:variable>
+                        <xsl:variable name="westernmost">
+                            <xsl:for-each select="dif:Spatial_Coverage/dif:Geometry/dif:Bounding_Rectangle/dif:Westernmost_Longitude[normalize-space()]">
+                                <xsl:sort select="." data-type="number" order="ascending" />
+                                <xsl:if test="position() = 1">
+                                    <xsl:value-of select="." />
+                                </xsl:if>
+                            </xsl:for-each>
+                        </xsl:variable>
+                        <xsl:variable name="easternmost">
+                            <xsl:for-each select="dif:Spatial_Coverage/dif:Geometry/dif:Bounding_Rectangle/dif:Easternmost_Longitude[normalize-space()]">
+                                <xsl:sort select="." data-type="number" order="descending" />
+                                <xsl:if test="position() = 1">
+                                    <xsl:value-of select="." />
+                                </xsl:if>
+                            </xsl:for-each>
+                        </xsl:variable>
+                        <xsl:element name="mmd:rectangle">
+                            <xsl:attribute name="srsName">
+                                <xsl:value-of select="'EPSG:4326'"/>
+                            </xsl:attribute>
+                            <xsl:element name="mmd:south">
+                                <xsl:value-of select="$southernmost"/>
+                            </xsl:element>
+                            <xsl:element name="mmd:north">
+                                <xsl:value-of select="$northernmost"/>
+                            </xsl:element>
+                            <xsl:element name="mmd:west">
+                                <xsl:value-of select="$westernmost"/>
+                            </xsl:element>
+                            <xsl:element name="mmd:east">
+                                <xsl:value-of select="$easternmost"/>
+                            </xsl:element>
+                        </xsl:element>
+                    </xsl:when>
+                    <!-- DIF 10
+                         <Spatial_Coverage><Geometry><Point><Point_Longitude>
+                         <Spatial_Coverage><Geometry><Line><Point><Point_Longitude>...</Point><Point>...
+                         <Spatial_Coverage><Geometry><Polygon><Boundary><Point><Point_Longitude>...</Point><Point>...-->
+                    <xsl:when test="dif:Spatial_Coverage/dif:Geometry/dif:Polygon/dif:Boundary/dif:Point or dif:Spatial_Coverage/dif:Geometry/dif:Point or dif:Spatial_Coverage/dif:Geometry/dif:Line/dif:Point">
+                        <xsl:element name="mmd:rectangle">
+                            <xsl:attribute name="srsName">
+                                <xsl:value-of select="'EPSG:4326'"/>
+                            </xsl:attribute>
+                            <xsl:for-each select="key('mylat',//dif:Point_Latitude)">
+                                <xsl:sort select="." data-type="number" order="ascending"/>
+                                <xsl:if test="position() = 1">
+                                    <xsl:element name="mmd:south">
+                                        <xsl:value-of select="."/>
+                                    </xsl:element>
+                                </xsl:if>
+                                <xsl:if test="position() = last()">
+                                    <xsl:element name="mmd:north">
+                                        <xsl:value-of select="."/>
+                                    </xsl:element>
+                                </xsl:if>
+                            </xsl:for-each>
+                            <xsl:for-each select="key('mylon',//dif:Point_Longitude)">
+                                <xsl:sort select="." data-type="number" order="ascending"/>
+                                <xsl:if test="position() = 1">
+                                    <xsl:element name="mmd:west">
+                                        <xsl:value-of select="."/>
+                                    </xsl:element>
+                                </xsl:if>
+                                <xsl:if test="position() = last()">
+                                    <xsl:element name="mmd:east">
+                                        <xsl:value-of select="."/>
+                                    </xsl:element>
+                                </xsl:if>
+                            </xsl:for-each>
+                        </xsl:element>
+                    </xsl:when>
+                    <xsl:otherwise>
+                        <!--<Spatial_Coverage><Southernmost_Latitude>...-->
+                        <xsl:variable name="northernmost">
+                            <xsl:for-each select="dif:Spatial_Coverage/dif:Northernmost_Latitude[normalize-space()]">
+                                <xsl:sort select="." data-type="number" order="descending" />
+                                <xsl:if test="position() = 1">
+                                    <xsl:value-of select="." />
+                                </xsl:if>
+                            </xsl:for-each>
+                        </xsl:variable>
+                        <xsl:variable name="southernmost">
+                            <xsl:for-each select="dif:Spatial_Coverage/dif:Southernmost_Latitude[normalize-space()]">
+                                <xsl:sort select="." data-type="number" order="ascending" />
+                                <xsl:if test="position() = 1">
+                                    <xsl:value-of select="." />
+                                </xsl:if>
+                            </xsl:for-each>
+                        </xsl:variable>
+                        <xsl:variable name="westernmost">
+                            <xsl:for-each select="dif:Spatial_Coverage/dif:Westernmost_Longitude[normalize-space()]">
+                                <xsl:sort select="." data-type="number" order="ascending" />
+                                <xsl:if test="position() = 1">
+                                    <xsl:value-of select="." />
+                                </xsl:if>
+                            </xsl:for-each>
+                        </xsl:variable>
+                        <xsl:variable name="easternmost">
+                            <xsl:for-each select="dif:Spatial_Coverage/dif:Easternmost_Longitude[normalize-space()]">
+                                <xsl:sort select="." data-type="number" order="descending" />
+                                <xsl:if test="position() = 1">
+                                    <xsl:value-of select="." />
+                                </xsl:if>
+                            </xsl:for-each>
+                        </xsl:variable>
+                        <xsl:element name="mmd:rectangle">
+                            <xsl:attribute name="srsName">
+                                <xsl:value-of select="'EPSG:4326'"/>
+                            </xsl:attribute>
+                            <xsl:element name="mmd:south">
+                                <xsl:value-of select="$southernmost"/>
+                            </xsl:element>
+                            <xsl:element name="mmd:north">
+                                <xsl:value-of select="$northernmost"/>
+                            </xsl:element>
+                            <xsl:element name="mmd:west">
+                                <xsl:value-of select="$westernmost"/>
+                            </xsl:element>
+                            <xsl:element name="mmd:east">
+                                <xsl:value-of select="$easternmost"/>
+                            </xsl:element>
+                        </xsl:element>
+                    </xsl:otherwise>
+                </xsl:choose>
+            </xsl:element>
             <xsl:apply-templates select="dif:Access_Constraints"/>
             <xsl:apply-templates select="dif:Use_Constraints"/>
             <xsl:apply-templates select="dif:Data_Set_Language|dif:Dataset_Language"/>
@@ -355,107 +500,6 @@ Added more support for DIF 10 Øystein Godøy, METNO/FOU, 2023-04-24
 -->
     <!-- Need to fix points for KOPRI
   -->
-    <xsl:template match="dif:Spatial_Coverage">
-        <xsl:choose>
-            <xsl:when test="dif:Geometry/dif:Bounding_Rectangle">
-                <xsl:element name="mmd:geographic_extent">
-                    <xsl:element name="mmd:rectangle">
-                        <xsl:attribute name="srsName">
-                            <xsl:value-of select="'EPSG:4326'"/>
-                        </xsl:attribute>
-                        <xsl:element name="mmd:south">
-                            <xsl:value-of select="dif:Geometry/dif:Bounding_Rectangle/dif:Southernmost_Latitude"/>
-                        </xsl:element>
-                        <xsl:element name="mmd:north">
-                            <xsl:value-of select="dif:Geometry/dif:Bounding_Rectangle/dif:Northernmost_Latitude"/>
-                        </xsl:element>
-                        <xsl:element name="mmd:west">
-                            <xsl:value-of select="dif:Geometry/dif:Bounding_Rectangle/dif:Westernmost_Longitude"/>
-                        </xsl:element>
-                        <xsl:element name="mmd:east">
-                            <xsl:value-of select="dif:Geometry/dif:Bounding_Rectangle/dif:Easternmost_Longitude"/>
-                        </xsl:element>
-                    </xsl:element>
-                </xsl:element>
-            </xsl:when>
-            <xsl:when test="dif:Geometry/dif:Polygon/dif:Boundary/dif:Point or dif:Geometry/dif:Point">
-                <!-- For the time being and based on the current search model for MMD, Points are translated into a bounding box. Øystein Godøy, METNO/FOU, 2023-04-27 -->
-                <!-- XSLT 2 version, but doesn't help us in python...
-              <xsl:element name="mmd:rectangle">
-              <xsl:attribute name="srsName">
-              <xsl:value-of select="'EPSG:4326'" />
-              </xsl:attribute>
-              <xsl:element name="mmd:north">
-              <xsl:value-of select="max(//dif:Point_Latitude)"/>
-              </xsl:element>
-              <xsl:element name="mmd:south">
-              <xsl:value-of select="min(//dif:Point_Latitude)"/>
-              </xsl:element>
-              <xsl:element name="mmd:east">
-              <xsl:value-of select="max(//dif:Point_Longitude)"/>
-              </xsl:element>
-              <xsl:element name="mmd:west">
-              <xsl:value-of select="min(//dif:Point_Longitude)"/>
-              </xsl:element>
-              </xsl:element>
-          -->
-                <xsl:element name="mmd:geographic_extent">
-                    <xsl:element name="mmd:rectangle">
-                        <xsl:attribute name="srsName">
-                            <xsl:value-of select="'EPSG:4326'"/>
-                        </xsl:attribute>
-                        <xsl:for-each select="key('mylat',//dif:Point_Latitude)">
-                            <xsl:sort select="." data-type="number" order="ascending"/>
-                            <xsl:if test="position() = 1">
-                                <xsl:element name="mmd:south">
-                                    <xsl:value-of select="."/>
-                                </xsl:element>
-                            </xsl:if>
-                            <xsl:if test="position() = last()">
-                                <xsl:element name="mmd:north">
-                                    <xsl:value-of select="."/>
-                                </xsl:element>
-                            </xsl:if>
-                        </xsl:for-each>
-                        <xsl:for-each select="key('mylon',//dif:Point_Longitude)">
-                            <xsl:sort select="." data-type="number" order="ascending"/>
-                            <xsl:if test="position() = 1">
-                                <xsl:element name="mmd:west">
-                                    <xsl:value-of select="."/>
-                                </xsl:element>
-                            </xsl:if>
-                            <xsl:if test="position() = last()">
-                                <xsl:element name="mmd:east">
-                                    <xsl:value-of select="."/>
-                                </xsl:element>
-                            </xsl:if>
-                        </xsl:for-each>
-                    </xsl:element>
-                </xsl:element>
-            </xsl:when>
-            <xsl:otherwise>
-                <xsl:element name="mmd:geographic_extent">
-                    <xsl:element name="mmd:rectangle">
-                        <xsl:attribute name="srsName">
-                            <xsl:value-of select="'EPSG:4326'"/>
-                        </xsl:attribute>
-                        <xsl:element name="mmd:south">
-                            <xsl:value-of select="dif:Southernmost_Latitude"/>
-                        </xsl:element>
-                        <xsl:element name="mmd:north">
-                            <xsl:value-of select="dif:Northernmost_Latitude"/>
-                        </xsl:element>
-                        <xsl:element name="mmd:west">
-                            <xsl:value-of select="dif:Westernmost_Longitude"/>
-                        </xsl:element>
-                        <xsl:element name="mmd:east">
-                            <xsl:value-of select="dif:Easternmost_Longitude"/>
-                        </xsl:element>
-                    </xsl:element>
-                </xsl:element>
-            </xsl:otherwise>
-        </xsl:choose>
-    </xsl:template>
     <!-- Fix me -->
     <xsl:template match="dif:Location">
         <xsl:variable name="lowercase" select="'abcdefghijklmnopqrstuvwxyz'"/>
